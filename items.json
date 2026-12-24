@@ -1,0 +1,66 @@
+[
+  {
+    "cat": "Наушники",
+    "title": "Новые Sony WH-1000XM5, запечатанные",
+    "price": 18900,
+    "was": 24990,
+    "src": "Авито",
+    "href": "https://avito.ru/item1"
+  },
+  {
+    "cat": "Телефоны",
+    "title": "iPhone 15, 128 ГБ, новый, гарантия",
+    "price": 54900,
+    "was": 64900,
+    "src": "Ozon",
+    "href": "https://ozon.ru/item2"
+  },
+  {
+    "cat": "Ноутбуки",
+    "title": "MacBook Air M2 13\\\", новый, 2025",
+    "price": 79900,
+    "was": 89900,
+    "src": "Авито",
+    "href": "https://avito.ru/item3"
+  },
+  {
+    "cat": "Фото",
+    "title": "Sony A7III body, б/у 6 мес",
+    "price": 89900,
+    "was": 109900,
+    "src": "WB",
+    "href": "https://wildberries.ru/item4"
+  },
+  {
+    "cat": "Наушники",
+    "title": "AirPods Pro 2, новые, без вскрытия",
+    "price": 15900,
+    "was": 19900,
+    "src": "Авито",
+    "href": "https://avito.ru/item5"
+  },
+  {
+    "cat": "Периферия",
+    "title": "Logitech MX Master 3S, новый",
+    "price": 7900,
+    "was": 9990,
+    "src": "Ozon",
+    "href": "https://ozon.ru/item6"
+  },
+  {
+    "cat": "Телефоны",
+    "title": "Samsung S24 Ultra 256 ГБ",
+    "price": 69900,
+    "was": 79900,
+    "src": "WB",
+    "href": "https://wildberries.ru/item7"
+  },
+  {
+    "cat": "Планшеты",
+    "title": "iPad 10-го поколения, новый",
+    "price": 29900,
+    "was": 34990,
+    "src": "Авито",
+    "href": "https://avito.ru/item8"
+  }
+]
