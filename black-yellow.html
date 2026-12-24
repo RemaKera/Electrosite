@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Электроника · новинки и дешевле рынка</title>
+<style>
+  :root{ --bg:#101014; --panel:#1a1a20; --card:#1f1f26; --line:#2c2c34; --yellow:#ffc800; --yellow-d:#e6b400; --text:#f2f2f2; --muted:#9a9a9f; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+  header{ padding:22px 20px; border-bottom:2px solid var(--yellow); }
+  .wrap{ max-width:1120px; margin:0 auto; padding:0 20px 48px; }
+  header .wrap{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; }
+  header h1{ font-size:1.5rem; letter-spacing:.5px; color:var(--yellow); }
+  header .count{ color:var(--muted); font-size:.95rem; }
+  .bar{ display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 6px; }
+  .bar input{ flex:1 1 280px; min-width:220px; padding:12px 14px; border:2px solid var(--line); border-radius:10px; background:var(--panel); color:var(--text); font-size:1rem; outline:none; }
+  .bar input:focus{ border-color:var(--yellow); }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .chip{ padding:8px 16px; border-radius:999px; border:1px solid var(--line); background:var(--panel); font-size:.9rem; cursor:pointer; color:var(--muted); }
+  .chip.on{ border-color:var(--yellow); color:#201d00; background:var(--yellow); font-weight:600; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; display:flex; flex-direction:column; gap:8px; position:relative; }
+  .card .row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .card .cat{ font-weight:700; font-size:1rem; color:var(--yellow); }
+  .badge{ font-size:.76rem; padding:4px 10px; border-radius:999px; font-weight:700; letter-spacing:.3px; white-space:nowrap; }
+  .badge.new{ background:var(--yellow); color:#201d00; }
+  .badge.cheap{ background:#2a2a16; color:var(--yellow); border:1px solid var(--yellow); }
+  .card .title{ font-size:1.05rem; }
+  .card .price{ font-size:1.3rem; font-weight:800; color:var(--yellow); }
+  .card .was{ color:var(--muted); font-size:.9rem; text-decoration:line-through; }
+  .card .diff{ font-size:.85rem; color:#7ee08a; }
+  .card .src{ color:var(--muted); font-size:.85rem; margin-top:2px; }
+  .code{ display:flex; align-items:center; gap:10px; margin-top:6px; }
+  .code input{ flex:1; padding:9px 12px; border:1px dashed var(--line); border-radius:8px; background:#16161b; color:var(--muted); font-size:.9rem; outline:none; }
+  .code button{ padding:9px 14px; border:none; border-radius:8px; background:var(--yellow); color:#201d00; font-weight:800; font-size:.88rem; cursor:pointer; white-space:nowrap; }
+  .code button:hover{ background:var(--yellow-d); }
+  .code button.copied{ background:#7ee08a; color:#10230a; }
+  .empty{ text-align:center; color:var(--muted); padding:46px 20px; grid-column:1/-1; }
+  .hint{ color:var(--muted); font-size:.9rem; margin:14px 0 6px; }
+  footer{ text-align:center; padding:22px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); margin-top:10px; }
+  @media (max-width:560px){ header h1{ font-size:1.2rem; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>⚡ ЭЛЕКТРОНИКА · НОВИНКИ И ДЕШЕВЛЕ</h1>
+    <span class="count" id="count">загрузка…</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="bar">
+    <input id="search" type="search" placeholder="Поиск: «наушники», «iPhone», «4000₽», «Авито»…">
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+  <p class="hint">Список читается с сервера /api/items. Меняет его только владелец (ключ в app.py). На этой странице — только просмотр, фильтры и копирование ссылок.</p>
+</div>
+
+<footer>© 2026 · чёрно-жёлтая лента · данные на сервере (items.json)</footer>
+
+<script>
+const grid = document.getElementById("grid");
+const chips = document.getElementById("chips");
+const search = document.getElementById("search");
+const count = document.getElementById("count");
+
+let ITEMS = [];
+let cats = [];
+let activeCat = "Все";
+
+function isNew(t){ return /\bнов(ый|ая|ое|ые|инка)\b/i.test(t); }
+function pct(a,b){ return Math.round((1 - a/b)*100); }
+
+function render(){
+  const q = search.value.trim().toLowerCase();
+  const filtered = ITEMS.filter(i =>
+    (activeCat === "Все" || i.cat === activeCat) &&
+    (q === "" || [i.cat, i.title, i.src, i.href, i.price, i.was].join(" ").toLowerCase().includes(q))
+  );
+  count.textContent = filtered.length + " товаров";
+  chips.innerHTML = `<span class="chip on" data-cat="Все">Все</span>` +
+    cats.map(c => `<span class="chip" data-cat="${c}">${c}</span>`).join("");
+  chips.addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if(!c) return;
+    chips.querySelectorAll(".chip").forEach(x => x.classList.remove("on"));
+    c.classList.add("on"); activeCat = c.dataset.cat; render();
+  });
+  grid.innerHTML = filtered.length === 0
+    ? '<div class="empty">Список пуст или ничего не нашлось. Смените категорию или очистите поиск.</div>'
+    : filtered.map(i => {
+        const cheaper = i.price < i.was;
+        const badges = `<span class="badge new">НОВИНКА</span>` +
+          (cheaper ? `<span class="badge cheap">ДЕШЕВЛЕ</span>` : "");
+        return `<div class="card">
+          <div class="row"><span class="cat">${i.cat}</span>${badges}</div>
+          <span class="title">${i.title}</span>
+          <div class="row"><span class="price">${Number(i.price).toLocaleString("ru-RU")} ₽</span><span class="was">${Number(i.was).toLocaleString("ru-RU")} ₽</span></div>
+          ${cheaper ? `<span class="diff">−${pct(i.price,i.was)}% к прошлой цене</span>` : ""}
+          <span class="src">${i.src}${i.href ? " · " + i.href : ""}</span>
+          <div class="code"><input value="${i.href}" readonly><button data-href="${i.href}">Ссылка</button></div>
+        </div>`;
+      }).join("");
+  document.querySelectorAll(".code button").forEach(b => b.addEventListener("click", () => {
+    navigator.clipboard.writeText(b.dataset.href).then(() => {
+      b.textContent = "Скопировано"; b.classList.add("copied");
+      setTimeout(() => { b.textContent = "Ссылка"; b.classList.remove("copied"); }, 1600);
+    });
+  }));
+}
+
+fetch("/api/items")
+  .then(r => { if(!r.ok) throw new Error("сервер не отдал список (HTTP " + r.status + ")"); return r.json(); })
+  .then(data => {
+    if(!Array.isArray(data)) throw new Error("список должен быть массивом");
+    ITEMS = data;
+    cats = [...new Set(ITEMS.map(i => i.cat))];
+    render();
+    search.addEventListener("input", render);
+  })
+  .catch(err => {
+    count.textContent = "ошибка загрузки";
+    grid.innerHTML = '<div class="empty">Не удалось загрузить список с сервера. Убедитесь, что сайт запущен (python app.py) и файл items.json рядом с app.py. Причина: ' + err.message + '</div>';
+  });
+<script>
+const OWNER_KEY = 'VG9wU2VjcmV0LTIwMjY='
+// Показать панель только владельцу
+if (localStorage.getItem('ownerKey') === OWNER_KEY) {
+  const panel = document.createElement('div');
+  panel.id = 'owner-panel';
+  panel.style.cssText = 'margin:30px auto; max-width:600px; padding:20px; background:#1a1a1a; border:2px solid #ffd700; color:#fff; font-family:sans-serif; border-radius:8px;';
+  panel.innerHTML = `
+    <h3 style="margin-top:0;">⚡ Добавить товар (только владелец)</h3>
+    <input type="text" id="title" placeholder="Название товара" style="width:100%;padding:10px;margin-bottom:8px;border:1px solid #555;background:#2a2a2a;color:#fff;">
+    <input type="number" id="price" placeholder="Цена" step="1" min="0" style="width:48%;padding:10px;margin-right:4%;margin-bottom:8px;border:1px solid #555;background:#2a2a2a;color:#fff;">
+    <input type="number" id="was" placeholder="Была цена" step="1" min="0" style="width:48%;padding:10px;margin-bottom:8px;border:1px solid #555;background:#2a2a2a;color:#fff;">
+    <input type="text" id="cat" placeholder="Категория" style="width:100%;padding:10px;margin-bottom:8px;border:1px solid #555;background:#2a2a2a;color:#fff;">
+    <input type="url" id="href" placeholder="Ссылка на товар" style="width:100%;padding:10px;margin-bottom:8px;border:1px solid #555;background:#2a2a2a;color:#fff;">
+    <input type="text" id="src" placeholder="Источник (Ozon/WB)" style="width:100%;padding:10px;margin-bottom:12px;border:1px solid #555;background:#2a2a2a;color:#fff;">
+    <button id="add-btn" style="background:#ffd700;color:#000;border:none;padding:12px 24px;font-size:16px;cursor:pointer;">Добавить товар</button>
+    <div id="msg" style="margin-top:10px;min-height:20px;"></div>
+  `;
+  document.body.appendChild(panel);
+
+  document.getElementById('add-btn').onclick = async () => {
+    const title = document.getElementById('title').value.trim();
+    const price = +document.getElementById('price').value;
+    const was = +document.getElementById('was').value || null;
+    const cat = document.getElementById('cat').value.trim() || 'Разное';
+    const href = document.getElementById('href').value.trim();
+    const src = document.getElementById('src').value.trim();
+
+    if (!title || !price) {
+      document.getElementById('msg').innerText = 'Заполни название и цену!';
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/items', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-Owner-Key': OWNER_KEY},
+        body: JSON.stringify({title, price, was, cat, href, src})
+      });
+      const data = await res.json();
+      document.getElementById('msg').innerText = data.message || 'Товар добавлен!';
+      setTimeout(() => location.reload(), 1500);
+    } catch (e) {
+      document.getElementById('msg').innerText = 'Ошибка сети. Проверь, запущен ли сайт.';
+    }
+  };
+}
+</script>
+</body>
+</html>
+
